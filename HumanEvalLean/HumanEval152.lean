@@ -1,7 +1,76 @@
 module
 
-def compare : Unit :=
-  ()
+/-! ## Implementation -/
+
+public section
+
+/--
+Compares two arrays of match scores and guesses, returning an array where each entry
+is `0` if the guess was correct and the absolute difference between the guess and the score
+otherwise.
+-/
+def compareGuesses (game guess : Array Int) : Array Nat :=
+  Array.zipWith (fun x y => (x - y).natAbs) game guess
+
+/-! ## Tests -/
+
+example : compareGuesses #[1, 2, 3, 4, 5, 1] #[1, 2, 3, 4, 2, -2] = #[0, 0, 0, 0, 3, 3] := by
+  native_decide
+example : compareGuesses #[0, 5, 0, 0, 0, 4] #[4, 1, 1, 0, 0, -2] = #[4, 4, 1, 0, 0, 6] := by
+  native_decide
+example : compareGuesses #[0, 0, 0, 0, 0, 0] #[0, 0, 0, 0, 0, 0] = #[0, 0, 0, 0, 0, 0] := by
+  native_decide
+example : compareGuesses #[1, 2, 3] #[-1, -2, -3] = #[2, 4, 6] := by native_decide
+example : compareGuesses #[1, 2, 3, 5] #[-1, 2, 3, 4] = #[2, 0, 0, 1] := by native_decide
+
+/-! ## Verification -/
+
+@[simp, grind =]
+theorem size_compareGuesses {game guess : Array Int} :
+    (compareGuesses game guess).size = min game.size guess.size := by
+  simp [compareGuesses]
+
+theorem size_compareGuesses_of_size_eq {game guess : Array Int} (h : game.size = guess.size) :
+    (compareGuesses game guess).size = game.size := by
+  simp [h]
+
+@[simp, grind =]
+theorem getElem_compareGuesses {game guess : Array Int} {i : Nat}
+    (hi : i < (compareGuesses game guess).size) :
+    (compareGuesses game guess)[i] = (game[i]'(by grind) - guess[i]'(by grind)).natAbs := by
+  simp [compareGuesses]
+
+theorem getElem_compareGuesses_eq_zero_iff {game guess : Array Int} {i : Nat}
+    (hi : i < (compareGuesses game guess).size) :
+    (compareGuesses game guess)[i] = 0 ↔ game[i]'(by grind) = guess[i]'(by grind) := by
+  simp only [getElem_compareGuesses]
+  omega
+
+theorem getElem_compareGuesses_eq_if {game guess : Array Int} {i : Nat}
+    (hi : i < (compareGuesses game guess).size) :
+    (compareGuesses game guess)[i] =
+      if game[i]'(by grind) = guess[i]'(by grind) then
+        0
+      else
+        (guess[i]'(by grind) - game[i]'(by grind)).natAbs := by
+  simp only [getElem_compareGuesses]
+  split <;> omega
+
+theorem compareGuesses_comm {game guess : Array Int} :
+    compareGuesses game guess = compareGuesses guess game := by
+  apply Array.ext
+  · simp [Nat.min_comm]
+  · intro i h₁ h₂
+    simp only [getElem_compareGuesses]
+    omega
+
+theorem compareGuesses_self {game : Array Int} :
+    compareGuesses game game = Array.replicate game.size 0 := by
+  apply Array.ext
+  · simp
+  · intro i h₁ h₂
+    simp only [getElem_compareGuesses, Array.getElem_replicate]
+    omega
 
 /-!
 ## Prompt
